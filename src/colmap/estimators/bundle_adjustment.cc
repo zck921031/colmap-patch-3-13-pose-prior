@@ -612,6 +612,10 @@ void ParameterizeImages(const BundleAdjustmentOptions& options,
           problem.SetParameterBlockConstant(
               rig_from_world.rotation.coeffs().data());
           problem.SetParameterBlockConstant(rig_from_world.translation.data());
+          // Once rig_from_world has been set constanted, ref_sensor_id can be
+          // seen as parameterized
+          const auto ref_sensor_id = image.FramePtr()->RigPtr()->RefSensorId();
+          parameterized_sensor_ids.insert(ref_sensor_id);
         }
       }
     }
@@ -627,7 +631,8 @@ void ParameterizeImages(const BundleAdjustmentOptions& options,
     if (parameterized_sensor_ids.count(rig.RefSensorId()) != 0) {
       continue;
     }
-    for (auto& [_, sensor_from_rig] : rig.Sensors()) {
+    for (auto& [_sensor, sensor_from_rig] : rig.Sensors()) {
+      LOG(WARNING) << "Reset sensor_from_rig as constanted: " << _sensor.id;
       if (sensor_from_rig.has_value() &&
           problem.HasParameterBlock(sensor_from_rig->translation.data())) {
         problem.SetParameterBlockConstant(
